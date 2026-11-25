@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import {
@@ -17,6 +17,9 @@ import {
   Filter,
   ChevronDown,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
 } from 'lucide-react';
 import { NewsEditorModal } from '@/components/news/NewsEditorModal';
 import { ArticleMediaItem } from '@/lib/news-gallery';
@@ -177,8 +180,50 @@ export function NewsroomSection({
     setTimeout(() => setActionNotice(null), 4000);
   }
 
-  // Phân chia bài viết cho bố cục Editorial: 1 Tin tiêu điểm lớn + Các tin vệ tinh
-  const leadStory = articles[0] || null;
+  // Danh sách các tin cho Slider Tiêu điểm (Tối đa 6 bài viết mới nhất)
+  const sliderArticles = useMemo(() => {
+    return articles.slice(0, Math.min(articles.length, 6));
+  }, [articles]);
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  // Tự động lật thay đổi bản tin mỗi 3 giây (mô phỏng visual slider như ảnh 2)
+  useEffect(() => {
+    if (sliderArticles.length <= 1 || isPaused) return;
+
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % sliderArticles.length);
+    }, 3000);
+
+    return () => clearInterval(timer);
+  }, [sliderArticles.length, isPaused]);
+
+  // Reset về slide 0 khi đổi chuyên mục hoặc khi danh sách bài viết thay đổi
+  useEffect(() => {
+    setActiveSlide(0);
+  }, [selectedCategory, articles.length]);
+
+  const handlePrevSlide = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setActiveSlide((prev) => (prev - 1 + sliderArticles.length) % sliderArticles.length);
+  };
+
+  const handleNextSlide = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setActiveSlide((prev) => (prev + 1) % sliderArticles.length);
+  };
+
+  const handleDotClick = (e: React.MouseEvent, index: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setActiveSlide(index);
+  };
+
+  // Phân chia bài viết cho bố cục Editorial: Bản tin tiêu điểm xoay vòng + Các tin vệ tinh
+  const leadStory = sliderArticles[activeSlide] || articles[0] || null;
   const secondaryStories = articles.slice(1, 4);
   const remainingStories = articles.slice(4);
 
@@ -308,23 +353,31 @@ export function NewsroomSection({
         ) : (
           <div className="space-y-8">
             
-            {/* 1. KHỐI TIÊU ĐIỂM BÁO CHÍ (EDITORIAL HERO SECTION) */}
+            {/* 1. KHỐI TIÊU ĐIỂM BÁO CHÍ (EDITORIAL HERO SECTION) - CHẾ ĐỘ VISUAL SLIDER TỰ ĐỘNG CHUYỂN TIN 3S */}
             {leadStory && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 
-                {/* TIN TIÊU ĐIỂM LỚN (FEATURED LEAD STORY - Chiếm 7 hoặc 12 cột) */}
+                {/* TIN TIÊU ĐIỂM LỚN (FEATURED LEAD STORY - Chiếm 7 hoặc 12 cột) - TỰ ĐỘNG LẬT MỖI 3S MÔ PHỎNG ẢNH 2 */}
                 <div
+                  onMouseEnter={() => setIsPaused(true)}
+                  onMouseLeave={() => setIsPaused(false)}
                   className={`${
                     secondaryStories.length > 0 ? 'lg:col-span-7 xl:col-span-8' : 'lg:col-span-12'
                   } bg-white rounded-2xl border border-[#E6E2D8] shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group relative`}
                 >
-                  {/* BẢNG THAO TÁC CÁN BỘ (SỬA / XÓA) */}
+                  {/* HUY HIỆU TIN TIÊU ĐIỂM / TIN NÓNG (MÔ PHỎNG ẢNH 2) */}
+                  <div className="absolute top-3.5 left-3.5 z-20 flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#111827] text-xs font-bold shadow-md pointer-events-none border border-black/5">
+                    <Flame className="w-3.5 h-3.5 text-[#C85A32] fill-[#C85A32]" />
+                    <span>Tin tiêu điểm</span>
+                  </div>
+
+                  {/* BẢNG THAO TÁC CÁN BỘ (SỬA / XÓA) - TƯƠNG TÁC VỚI BẢN TIN HIỆN TẠI */}
                   {isStaff && (
-                    <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-black/60 backdrop-blur-xs p-1.5 rounded-xl border border-white/20 shadow-md">
+                    <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 bg-black/60 backdrop-blur-xs p-1.5 rounded-xl border border-white/20 shadow-md">
                       <button
                         type="button"
                         onClick={(e) => handleOpenEditModal(e, leadStory)}
-                        className="px-2.5 py-1 rounded-lg bg-[#D4AF37] hover:bg-yellow-600 text-[#111827] font-bold text-xs flex items-center gap-1 transition shadow-xs"
+                        className="px-2.5 py-1 rounded-lg bg-[#D4AF37] hover:bg-yellow-600 text-[#111827] font-bold text-xs flex items-center gap-1 transition shadow-xs cursor-pointer"
                         title="Chỉnh sửa bản tin này"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -333,7 +386,7 @@ export function NewsroomSection({
                       <button
                         type="button"
                         onClick={(e) => handleDeleteArticle(e, leadStory)}
-                        className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1 transition shadow-xs"
+                        className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1 transition shadow-xs cursor-pointer"
                         title="Xóa vĩnh viễn bản tin này"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -342,23 +395,72 @@ export function NewsroomSection({
                     </div>
                   )}
 
+                  {/* NÚT ĐIỀU HƯỚNG TRƯỚC / SAU (PREV / NEXT CHUẨN VISUAL ẢNH 2) */}
+                  {sliderArticles.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handlePrevSlide}
+                        className="absolute left-3 top-[32%] sm:top-[38%] -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 hover:bg-black/75 text-white flex items-center justify-center transition-all opacity-70 sm:opacity-0 sm:group-hover:opacity-100 shadow-md active:scale-90 cursor-pointer"
+                        title="Bản tin trước"
+                        aria-label="Bản tin trước"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextSlide}
+                        className="absolute right-3 top-[32%] sm:top-[38%] -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 hover:bg-black/75 text-white flex items-center justify-center transition-all opacity-70 sm:opacity-0 sm:group-hover:opacity-100 shadow-md active:scale-90 cursor-pointer"
+                        title="Bản tin tiếp theo"
+                        aria-label="Bản tin tiếp theo"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+
                   <Link href={`/news/${leadStory.slug}`} className="flex flex-col h-full justify-between">
-                    {/* Ảnh lớn bìa tiêu điểm */}
+                    {/* Ảnh lớn bìa tiêu điểm + Thanh chấm tròn Dots Pagination (Visual Slider) */}
                     <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full bg-stone-100 overflow-hidden">
                       <img
+                        key={leadStory.id}
                         src={
                           leadStory.thumbnailUrl ||
                           leadStory.images?.[0] ||
                           'https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=1200&q=80'
                         }
                         alt={leadStory.title}
-                        className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-700 animate-in fade-in"
                         loading="lazy"
                       />
+
+                      {/* Lớp phủ dải chấm tròn Dots Indicator chuẩn phong cách Ảnh 2 */}
+                      {sliderArticles.length > 1 && (
+                        <div className="absolute bottom-2.5 left-0 right-0 z-20 flex items-center justify-center gap-1.5 pointer-events-auto">
+                          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-xs">
+                            {sliderArticles.map((_, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={(e) => handleDotClick(e, idx)}
+                                aria-label={`Bản tin ${idx + 1}`}
+                                className={`transition-all duration-300 rounded-full cursor-pointer ${
+                                  activeSlide === idx
+                                    ? 'w-5 h-2 bg-[#D4AF37] shadow-xs'
+                                    : 'w-2 h-2 bg-white/60 hover:bg-white'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Nội dung tiêu điểm */}
-                    <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between">
+                    <div
+                      key={`content-${leadStory.id}`}
+                      className="p-5 sm:p-7 flex-1 flex flex-col justify-between animate-in fade-in duration-300"
+                    >
                       <div>
                         {/* Huy hiệu Chuyên mục & Thôn buôn */}
                         <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -386,7 +488,7 @@ export function NewsroomSection({
                         </div>
 
                         {/* Tiêu đề tiêu điểm báo chí */}
-                        <h3 className="font-heading text-lg sm:text-2xl font-bold text-[#111827] group-hover:text-[#0F3D2E] leading-snug tracking-tight mb-2.5 transition-colors">
+                        <h3 className="font-heading text-lg sm:text-2xl font-bold text-[#111827] group-hover:text-[#0F3D2E] leading-snug tracking-tight mb-2.5 transition-colors line-clamp-2 sm:line-clamp-none">
                           {leadStory.title}
                         </h3>
 
@@ -397,7 +499,10 @@ export function NewsroomSection({
                       </div>
 
                       {/* Footer thẻ */}
-                      <div className="mt-5 pt-3.5 border-t border-[#E6E2D8] flex items-center justify-end text-xs font-bold text-[#0F3D2E]">
+                      <div className="mt-5 pt-3.5 border-t border-[#E6E2D8] flex items-center justify-between text-xs font-bold text-[#0F3D2E]">
+                        <span className="text-[11px] font-normal text-[#6B7280]">
+                          Bản tin {activeSlide + 1}/{sliderArticles.length} (Tự động lật 3s)
+                        </span>
                         <span className="inline-flex items-center gap-1.5 group-hover:translate-x-1.5 transition-transform text-[#0F3D2E]">
                           <span>Xem toàn văn bài báo</span>
                           <ArrowRight className="w-4 h-4" />
