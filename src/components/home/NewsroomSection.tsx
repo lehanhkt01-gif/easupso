@@ -245,7 +245,7 @@ export function NewsroomSection({
         
         {/* TIÊU ĐỀ KHU VỰC BẢN TIN CHUẨN BÁO CHÍ */}
         <div className="text-center mb-6">
-          <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#111827] tracking-tight uppercase">
+          <h2 className="font-heading text-lg sm:text-3xl lg:text-4xl font-extrabold text-[#111827] tracking-tight uppercase whitespace-nowrap">
             BẢN TIN HOẠT ĐỘNG XÃ EA SÚP
           </h2>
         </div>
@@ -467,11 +467,8 @@ export function NewsroomSection({
                       className="p-5 sm:p-7 flex-1 flex flex-col justify-between animate-in fade-in duration-300"
                     >
                       <div>
-                        {/* Huy hiệu Chuyên mục & Thôn buôn */}
+                        {/* Thôn buôn & Ngày đăng */}
                         <div className="flex flex-wrap items-center gap-2 mb-3">
-                          <span className="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-[#0F3D2E] text-white">
-                            {leadStory.category?.name || 'Ủy ban MTTQ xã'}
-                          </span>
                           {leadStory.village && (
                             <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#FAF0EC] text-[#C85A32] border border-[#EBBAA7] flex items-center gap-1">
                               <MapPin className="w-3 h-3" />
@@ -501,17 +498,6 @@ export function NewsroomSection({
                         <p className="text-xs sm:text-sm text-[#4B5563] leading-relaxed line-clamp-3">
                           {leadStory.summary}
                         </p>
-                      </div>
-
-                      {/* Footer thẻ */}
-                      <div className="mt-5 pt-3.5 border-t border-[#E6E2D8] flex items-center justify-between text-xs font-bold text-[#0F3D2E]">
-                        <span className="text-[11px] font-normal text-[#6B7280]">
-                          Bản tin {activeSlide + 1}/{sliderArticles.length} (Tự động lật 3s)
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 group-hover:translate-x-1.5 transition-transform text-[#0F3D2E]">
-                          <span>Xem toàn văn bài báo</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </span>
                       </div>
                     </div>
                   </Link>
