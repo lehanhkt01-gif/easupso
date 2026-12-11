@@ -37,7 +37,7 @@ services:
     networks:
       - easupso_internal_net
     ports:
-      - "127.0.0.1:3008:3000"
+      - "3008:3000"
 
   dozzle:
     image: amir20/dozzle:latest
