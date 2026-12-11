@@ -165,3 +165,15 @@ export function extractGalleryMedia(
 export function extractGalleryImages(contentHtml: string, fallbackThumb?: string | null): string[] {
   return extractGalleryMedia(contentHtml, fallbackThumb).map((item) => item.url);
 }
+
+/**
+ * Lấy URL ảnh bìa chính xác của bản tin (ưu tiên ảnh được đánh dấu isCover trong EASUPSO_GALLERY,
+ * sau đó tới thumbnailUrl của bản tin, cuối cùng là ảnh đầu tiên trong bài)
+ */
+export function getCoverImageUrl(contentHtml: string, fallbackThumb?: string | null): string | null {
+  const media = extractGalleryMedia(contentHtml, fallbackThumb);
+  const coverItem = media.find((item) => item.isCover && item.url);
+  if (coverItem?.url) return coverItem.url;
+  if (fallbackThumb && fallbackThumb.trim()) return fallbackThumb.trim();
+  return media[0]?.url || null;
+}

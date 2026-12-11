@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ArticleStatus, OrgCode, Prisma } from '@prisma/client';
-import { extractGalleryImages } from '@/lib/news-gallery';
+import { extractGalleryImages, getCoverImageUrl } from '@/lib/news-gallery';
 import { getLocalArticles } from '@/lib/local-news';
 
 export const dynamic = 'force-dynamic';
@@ -93,6 +93,7 @@ export async function GET(req: NextRequest) {
     if (articles.length > 0) {
       const mappedArticles = articles.map((art) => ({
         ...art,
+        thumbnailUrl: getCoverImageUrl(art.contentHtml, art.thumbnailUrl),
         images: extractGalleryImages(art.contentHtml, art.thumbnailUrl),
       }));
 

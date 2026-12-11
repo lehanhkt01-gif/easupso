@@ -8,7 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { ArticleStatus } from '@prisma/client';
 import { getServerAuthSession } from '@/auth';
 import { ArticleActionToolbar } from '@/components/news/ArticleActionToolbar';
-import { extractGalleryImages, extractGalleryMedia, stripGalleryFromHtml } from '@/lib/news-gallery';
+import { extractGalleryImages, extractGalleryMedia, stripGalleryFromHtml, getCoverImageUrl } from '@/lib/news-gallery';
 import { ArticleGallery } from '@/components/news/ArticleGallery';
 import { EditorialArticleView } from '@/components/news/EditorialArticleView';
 import {
@@ -114,62 +114,92 @@ export default async function NewsDetailPage({ params }: Props) {
     } catch {}
   }
 
-  // Lấy 3 bài viết liên quan
+  // Lấy tối đa 6 bản tin tiếp theo (ưu tiên cùng chuyên mục/địa bàn, bổ sung tin mới nhất để không bị trống hàng)
   let relatedArticles: any[] = [];
-  try {
-    relatedArticles = await prisma.newsArticle.findMany({
-      where: {
-        status: ArticleStatus.PUBLISHED,
-        id: { not: article.id },
-        ...(article.categoryId || article.villageId
-          ? {
-              OR: [
-                ...(article.categoryId ? [{ categoryId: article.categoryId }] : []),
-                ...(article.villageId ? [{ villageId: article.villageId }] : []),
-              ],
-            }
-          : {}),
-      },
+  const relatedSelect = {
+    id: true,
+    title: true,
+    slug: true,
+    summary: true,
+    thumbnailUrl: true,
+    contentHtml: true,
+    publishedAt: true,
+    createdAt: true,
+    category: {
       select: {
-        id: true,
-        title: true,
-        slug: true,
-        summary: true,
-        thumbnailUrl: true,
-        contentHtml: true,
-        category: {
-          select: {
-            name: true,
-          },
-        },
-        village: {
-          select: {
-            name: true,
-          },
-        },
+        name: true,
       },
-      orderBy: { publishedAt: 'desc' },
-      take: 3,
-    });
+    },
+    village: {
+      select: {
+        name: true,
+      },
+    },
+  };
+
+  try {
+    if (article.categoryId || article.villageId) {
+      relatedArticles = await prisma.newsArticle.findMany({
+        where: {
+          status: ArticleStatus.PUBLISHED,
+          id: { not: article.id },
+          OR: [
+            ...(article.categoryId ? [{ categoryId: article.categoryId }] : []),
+            ...(article.villageId ? [{ villageId: article.villageId }] : []),
+          ],
+        },
+        select: relatedSelect,
+        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+        take: 6,
+      });
+    }
+
+    if (relatedArticles.length < 6) {
+      const existingIds = [article.id, ...relatedArticles.map((r) => r.id)];
+      const moreArticles = await prisma.newsArticle.findMany({
+        where: {
+          status: ArticleStatus.PUBLISHED,
+          id: { notIn: existingIds },
+        },
+        select: relatedSelect,
+        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+        take: 6 - relatedArticles.length,
+      });
+      relatedArticles = [...relatedArticles, ...moreArticles];
+    }
   } catch {}
 
   if (relatedArticles.length === 0) {
     try {
       const { getLocalArticles } = await import('@/lib/local-news');
       const all = await getLocalArticles();
-      relatedArticles = all
+      const publishedOthers = all
         .filter((a) => a.status === ArticleStatus.PUBLISHED && a.id !== article.id)
-        .slice(0, 3)
-        .map((a) => ({
-          id: a.id,
-          title: a.title,
-          slug: a.slug,
-          summary: a.summary,
-          thumbnailUrl: a.thumbnailUrl,
-          contentHtml: a.contentHtml,
-          category: a.category ? { name: a.category.name } : { name: 'Ủy ban MTTQ xã' },
-          village: a.village ? { name: a.village.name } : null,
-        }));
+        .sort((a, b) => {
+          const tA = new Date(a.publishedAt || a.createdAt).getTime() || 0;
+          const tB = new Date(b.publishedAt || b.createdAt).getTime() || 0;
+          return tB - tA;
+        });
+
+      const sameGroup = publishedOthers.filter(
+        (a) =>
+          (article.categoryId && a.categoryId === article.categoryId) ||
+          (article.villageId && a.villageId === article.villageId)
+      );
+      const others = publishedOthers.filter((a) => !sameGroup.some((s) => s.id === a.id));
+
+      relatedArticles = [...sameGroup, ...others].slice(0, 6).map((a) => ({
+        id: a.id,
+        title: a.title,
+        slug: a.slug,
+        summary: a.summary,
+        thumbnailUrl: a.thumbnailUrl,
+        contentHtml: a.contentHtml,
+        publishedAt: a.publishedAt,
+        createdAt: a.createdAt,
+        category: a.category ? { name: a.category.name } : { name: 'Ủy ban MTTQ xã' },
+        village: a.village ? { name: a.village.name } : null,
+      }));
     } catch {}
   }
 
@@ -288,12 +318,12 @@ export default async function NewsDetailPage({ params }: Props) {
           />
         </div>
 
-        {/* Bài viết liên quan */}
+        {/* Các bản tin tiếp theo & cùng chuyên mục */}
         {relatedArticles.length > 0 && (
           <section className="mb-12">
             <h3 className="text-xl font-bold text-[#1B4332] mb-6 flex items-center gap-2">
               <span className="w-1.5 h-5 bg-[#C85A32] rounded-full inline-block" />
-              Bản tin cùng chuyên mục &amp; địa bàn
+              Các bản tin tiếp theo &amp; cùng chuyên mục
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
@@ -301,9 +331,8 @@ export default async function NewsDetailPage({ params }: Props) {
                 const images = extractGalleryImages(rel.contentHtml || '', rel.thumbnailUrl);
                 const imageCount = images.length || (rel.thumbnailUrl ? 1 : 0);
                 const coverImage =
-                  rel.thumbnailUrl ||
-                  images[0] ||
-                  'https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=600&q=80';
+                  getCoverImageUrl(rel.contentHtml || '', rel.thumbnailUrl) ||
+                  '/images/og-share.png';
 
                 return (
                   <div

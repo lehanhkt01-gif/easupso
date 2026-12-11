@@ -432,7 +432,7 @@ export function NewsroomSection({
                         src={
                           leadStory.thumbnailUrl ||
                           leadStory.images?.[0] ||
-                          'https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=1200&q=80'
+                          '/images/og-share.png'
                         }
                         alt={leadStory.title}
                         className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-700 animate-in fade-in"
@@ -560,7 +560,7 @@ export function NewsroomSection({
                                 src={
                                   art.thumbnailUrl ||
                                   art.images?.[0] ||
-                                  'https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=300&q=80'
+                                  '/images/og-share.png'
                                 }
                                 alt={art.title}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -645,7 +645,7 @@ export function NewsroomSection({
                               src={
                                 art.thumbnailUrl ||
                                 art.images?.[0] ||
-                                'https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=600&q=80'
+                                '/images/og-share.png'
                               }
                               alt={art.title}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
