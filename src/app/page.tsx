@@ -1,5 +1,6 @@
 import { Header } from '@/components/layout/Header';
 import { HeroBanner } from '@/components/home/HeroBanner';
+import { DigitalNetworkOverlay } from '@/components/home/DigitalNetworkOverlay';
 import { EcosystemBentoGrid } from '@/components/home/EcosystemBentoGrid';
 import { NewsroomSection } from '@/components/home/NewsroomSection';
 import { Footer } from '@/components/layout/Footer';
@@ -128,28 +129,31 @@ export default async function HomePage() {
 
         {/* KHU VỰC TOÀN CẢNH: HERO BANNER & CÁC ỨNG DỤNG HỆ SINH THÁI (CHUNG NỀN HÌNH ẢNH TOÀN KHU VỰC) */}
         <section className="relative overflow-hidden">
-          {/* Hình nền toàn cảnh Ea Súp bao trùm trọn vẹn toàn bộ khu vực */}
+          {/* Tầng 1 (z-0): Hình nền toàn cảnh Ea Súp bao trùm trọn vẹn toàn bộ khu vực */}
           <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-700"
+            className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat transition-all duration-700"
             style={{
               backgroundImage: `url('${heroBannerUrl || '/uploads/hero_cover_1791967836998_0qxt18.jpg'}')`,
             }}
           />
 
           {/* Lớp phủ chuyển sắc đa tầng xanh rừng khộp Tây Nguyên giữ cho hình nền rõ nét, tương phản hoàn hảo */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#143326]/85 via-[#1B4332]/50 to-[#14211B]/70" />
+          <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#143326]/85 via-[#1B4332]/50 to-[#14211B]/70" />
+
+          {/* Tầng 2 (z-10): Lớp Overlay Đường truyền điện từ & Biểu tượng chuyển đổi số ẩn hiện */}
+          <DigitalNetworkOverlay />
 
           {/* Vệt chuyển màu mềm mại hòa tan vào phần Bản tin ở chân khu vực */}
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#FAF7F2] to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 z-10 h-16 bg-gradient-to-t from-[#FAF7F2] to-transparent pointer-events-none" />
 
-          {/* Nội dung tương tác bên trên hình nền */}
-          <div className="relative z-10">
+          {/* Tầng 3 (z-20): Nội dung tương tác bên trên hình nền */}
+          <div className="relative z-20">
             {/* 2. Hero Banner & Dải Ticker Thông báo (Đặt z-30 để ô tìm kiếm và dropdown nổi trên cùng, không bị che) */}
             <div className="relative z-30">
               <HeroBanner initialAnnouncements={announcements} heroImageUrl={heroBannerUrl} />
             </div>
 
-            {/* 3. Trung tâm điều hành & 06 Ứng dụng số cốt lõi (Đặt z-10) */}
+            {/* 3. Trung tâm điều hành & 08 Ứng dụng số cốt lõi */}
             <div className="relative z-10">
               <EcosystemBentoGrid />
             </div>

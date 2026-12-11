@@ -347,3 +347,80 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: 0.5rem;
   font-style: italic;
 }
+
+/* ==============================================================================
+   HIỆU ỨNG ĐƯỜNG TRUYỀN ĐIỆN TỪ & NODE CHUYỂN ĐỔI SỐ (HERO OVERLAY)
+   GPU-accelerated (transform, opacity, stroke-dashoffset)
+   ============================================================================== */
+@keyframes beam-flow {
+  0% {
+    stroke-dashoffset: 1050;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes digital-node-pulse {
+  0%,
+  100% {
+    opacity: 0.08;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes radar-ping {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.45;
+  }
+  75%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.digital-beam-pulse {
+  animation-name: beam-flow;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-iteration-count: infinite;
+  will-change: stroke-dashoffset, opacity;
+}
+
+.digital-node-float {
+  animation-name: digital-node-pulse;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.digital-radar-ring {
+  animation-name: radar-ping;
+  animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digital-beam-pulse,
+  .digital-node-float,
+  .digital-radar-ring {
+    animation: none !important;
+  }
+  .digital-data-packet {
+    display: none;
+  }
+}
