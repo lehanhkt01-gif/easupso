@@ -198,6 +198,8 @@ export function NewsEditorModal({
   const [content, setContent] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
+  const [customCategoryName, setCustomCategoryName] = useState('');
   const [villageId, setVillageId] = useState('');
   const [orgCode, setOrgCode] = useState('MTTQ');
   const [status, setStatus] = useState<'PUBLISHED' | 'DRAFT'>('PUBLISHED');
@@ -277,6 +279,8 @@ export function NewsEditorModal({
       needsEditorSyncRef.current = true;
 
       setCategoryId(articleToEdit.categoryId || categories[0]?.id || '');
+      setIsCustomCategory(false);
+      setCustomCategoryName('');
       setVillageId(articleToEdit.villageId || '');
       setOrgCode(articleToEdit.orgCode || 'MTTQ');
       setAuthorName(articleToEdit.author?.name || getSuggestedAuthor(articleToEdit.orgCode || 'MTTQ'));
@@ -302,6 +306,8 @@ export function NewsEditorModal({
             setContent(convertLegacyMarkdownToHtml(draft.content || ''));
             needsEditorSyncRef.current = true;
             setCategoryId(draft.categoryId || categories[0]?.id || '');
+            setIsCustomCategory(Boolean(draft.isCustomCategory));
+            setCustomCategoryName(draft.customCategoryName || '');
             setVillageId(draft.villageId || '');
             setOrgCode(draft.orgCode || 'MTTQ');
             setAuthorName(draft.authorName || getSuggestedAuthor(draft.orgCode || 'MTTQ'));
@@ -320,6 +326,8 @@ export function NewsEditorModal({
       setContent('');
       needsEditorSyncRef.current = true;
       setCategoryId(categories[0]?.id || '');
+      setIsCustomCategory(false);
+      setCustomCategoryName('');
       setVillageId('');
       setOrgCode('MTTQ');
       setAuthorName(getSuggestedAuthor('MTTQ'));
@@ -357,6 +365,8 @@ export function NewsEditorModal({
           summary,
           content,
           categoryId,
+          isCustomCategory,
+          customCategoryName,
           villageId,
           orgCode,
           authorName,
@@ -368,7 +378,7 @@ export function NewsEditorModal({
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [title, summary, content, categoryId, villageId, orgCode, authorName, mediaItems, isEditMode, isOpen]);
+  }, [title, summary, content, categoryId, isCustomCategory, customCategoryName, villageId, orgCode, authorName, mediaItems, isEditMode, isOpen]);
 
   // Xóa bản nháp
   function handleClearDraft() {
@@ -388,6 +398,12 @@ export function NewsEditorModal({
 
   // Cập nhật orgCode & gợi ý tác giả khi đổi chuyên mục
   function handleCategoryChange(selectedCatId: string) {
+    if (selectedCatId === '__CUSTOM__') {
+      setIsCustomCategory(true);
+      return;
+    }
+    setIsCustomCategory(false);
+    setCustomCategoryName('');
     setCategoryId(selectedCatId);
     const found = categoriesList.find((c) => c.id === selectedCatId);
     if (found?.orgCode) {
@@ -667,6 +683,11 @@ export function NewsEditorModal({
       setActiveTab('editor');
       return;
     }
+    if (isCustomCategory && !customCategoryName.trim()) {
+      setSubmitError('Vui lòng nhập tên chuyên mục / đoàn thể.');
+      setActiveTab('editor');
+      return;
+    }
     if (isEditorContentEmpty(content)) {
       setSubmitError('Vui lòng nhập nội dung chi tiết bài viết.');
       setActiveTab('editor');
@@ -689,6 +710,7 @@ export function NewsEditorModal({
         summary: summary.trim() || title.trim().slice(0, 160),
         contentHtml: paragraphs,
         categoryId,
+        customCategoryName: isCustomCategory ? customCategoryName.trim() : undefined,
         villageId: villageId || null,
         orgCode,
         authorName: authorName.trim() || getSuggestedAuthor(orgCode),
@@ -730,7 +752,9 @@ export function NewsEditorModal({
   }
 
   // Tên chuyên mục và thôn buôn được chọn
-  const selectedCatObj = categoriesList.find((c) => c.id === categoryId);
+  const selectedCatObj = isCustomCategory
+    ? { name: customCategoryName.trim() || 'Chuyên mục tự nhập' }
+    : categoriesList.find((c) => c.id === categoryId);
   const selectedVilObj = villagesList.find((v) => (v.code || v.id) === villageId);
 
   if (!isOpen) return null;
@@ -880,21 +904,48 @@ export function NewsEditorModal({
             {/* 2. Chuyên mục, Thôn buôn & Tác giả */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
-                <label className="block text-xs font-bold text-[#14211B] mb-1.5 flex items-center gap-1.5">
-                  <Building className="w-3.5 h-3.5 text-[#C85A32]" />
-                  <span>Chuyên mục / Đoàn thể</span>
-                </label>
-                <select
-                  value={categoryId}
-                  onChange={(e) => handleCategoryChange(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5CBBA] bg-white text-xs sm:text-sm font-medium text-[#14211B] focus:outline-none focus:ring-2 focus:ring-[#1B4332]"
-                >
-                  {categoriesList.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center justify-between mb-1.5 gap-2">
+                  <label className="text-xs font-bold text-[#14211B] flex items-center gap-1.5">
+                    <Building className="w-3.5 h-3.5 text-[#C85A32]" />
+                    <span>Chuyên mục / Đoàn thể</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isCustomCategory) {
+                        setIsCustomCategory(false);
+                        setCustomCategoryName('');
+                      } else {
+                        setIsCustomCategory(true);
+                      }
+                    }}
+                    className="text-[11px] font-semibold text-[#1B4332] hover:text-[#C85A32] underline cursor-pointer"
+                  >
+                    {isCustomCategory ? 'Chọn từ danh mục' : '+ Tự nhập tay'}
+                  </button>
+                </div>
+                {isCustomCategory ? (
+                  <input
+                    type="text"
+                    value={customCategoryName}
+                    onChange={(e) => setCustomCategoryName(e.target.value)}
+                    placeholder="Nhập tên chuyên mục mới..."
+                    className="w-full px-3 py-2 rounded-xl border border-[#1B4332] bg-white text-xs sm:text-sm font-medium text-[#14211B] focus:outline-none focus:ring-2 focus:ring-[#1B4332]"
+                  />
+                ) : (
+                  <select
+                    value={categoryId}
+                    onChange={(e) => handleCategoryChange(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D5CBBA] bg-white text-xs sm:text-sm font-medium text-[#14211B] focus:outline-none focus:ring-2 focus:ring-[#1B4332]"
+                  >
+                    {categoriesList.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                    <option value="__CUSTOM__">+ Tự nhập tay ngoài danh mục...</option>
+                  </select>
+                )}
               </div>
 
               <div>
@@ -1150,9 +1201,9 @@ export function NewsEditorModal({
                 </div>
               )}
 
-              {/* Nút gạt tùy chọn tự động gắn logo EASUPSO.COM vào góc dưới trái */}
+              {/* Nút gạt TẠO LOGO TRÊN HÌNH */}
               <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl bg-[#FAF7F2] border border-[#D5CBBA]">
-                <div className="flex items-start sm:items-center gap-2.5 min-w-0 pr-2">
+                <div className="flex items-center gap-2.5 min-w-0 pr-2">
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 shadow-xs transition-colors ${
                       autoWatermark ? 'bg-[#1B4332] text-[#A3E635]' : 'bg-stone-300 text-stone-600'
@@ -1160,25 +1211,9 @@ export function NewsEditorModal({
                   >
                     <Shield className="w-4 h-4" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs sm:text-[13px] font-bold text-[#14211B]">
-                        Tự động gắn logo EASUPSO.COM ở góc dưới trái
-                      </span>
-                      {autoWatermark ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                          Đang bật (Khuyên dùng)
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200 text-stone-700 border border-stone-300">
-                          Đã tắt (Giữ ảnh gốc)
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[#6B7C73] mt-0.5 leading-relaxed">
-                      Mặc định bật để bảo vệ bản quyền ảnh xã Ea Súp khi chia sẻ mạng xã hội hoặc người dân tải về. Gạt tắt nếu đăng ảnh văn bản scan, infographic có sẵn chữ ở góc dưới trái.
-                    </p>
-                  </div>
+                  <span className="text-xs sm:text-[13px] font-bold text-[#14211B] uppercase tracking-wide">
+                    TẠO LOGO TRÊN HÌNH
+                  </span>
                 </div>
 
                 {/* Toggle switch */}

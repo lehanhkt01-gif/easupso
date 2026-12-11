@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { getServerAuthSession } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { canUpdateArticle, canDeleteArticle, canApproveArticle } from '@/lib/permissions';
-import { sanitizeHtml, sanitizePlainText } from '@/lib/sanitize';
+import { sanitizeHtml, sanitizePlainText, generateVietnameseSlug } from '@/lib/sanitize';
 import { writeAuditLog } from '@/lib/audit';
 import { ArticleStatus, OrgCode, Role } from '@prisma/client';
 import { bundleContentWithGallery, extractGalleryImages } from '@/lib/news-gallery';
@@ -62,6 +62,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       summary,
       contentHtml,
       categoryId,
+      customCategoryName,
       villageId,
       orgCode,
       beneficiaryName,
@@ -98,9 +99,34 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     if (title !== undefined) updatePayload.title = sanitizePlainText(title);
     if (summary !== undefined) updatePayload.summary = sanitizePlainText(summary);
 
-    // Chuyên mục: Khớp an toàn vào DB CSDL
+    // Chuyên mục: Khớp an toàn vào DB CSDL (hỗ trợ chuyên mục tự nhập tay)
+    const cleanCustomCategoryName = customCategoryName ? sanitizePlainText(customCategoryName) : '';
     let matchedCat: any = null;
-    if (categoryId !== undefined || orgCode !== undefined) {
+    if (cleanCustomCategoryName) {
+      try {
+        const customSlug = generateVietnameseSlug(cleanCustomCategoryName) || `chuyen-muc-${Date.now()}`;
+        matchedCat = await prisma.newsCategory.findFirst({
+          where: {
+            OR: [
+              { slug: customSlug },
+              { name: { equals: cleanCustomCategoryName, mode: 'insensitive' } },
+            ],
+          },
+        });
+        if (!matchedCat) {
+          matchedCat = await prisma.newsCategory.create({
+            data: {
+              name: cleanCustomCategoryName,
+              slug: customSlug,
+              orgCode: (orgCode as OrgCode) || existing.orgCode || OrgCode.MTTQ,
+              badgeColor: '#1B4332',
+            },
+          });
+        }
+      } catch {}
+    }
+
+    if (!matchedCat && (categoryId !== undefined || orgCode !== undefined)) {
       try {
         matchedCat = await prisma.newsCategory.findFirst({
           where: {
@@ -121,11 +147,11 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
             })) || (await prisma.newsCategory.findFirst());
         } catch {}
       }
+    }
 
-      if (matchedCat) {
-        updatePayload.categoryId = matchedCat.id;
-        updatePayload.orgCode = matchedCat.orgCode;
-      }
+    if (matchedCat) {
+      updatePayload.categoryId = matchedCat.id;
+      updatePayload.orgCode = matchedCat.orgCode;
     }
 
     // Thôn buôn: Khớp ID CSDL, tuyệt đối không chèn sai khóa ngoại

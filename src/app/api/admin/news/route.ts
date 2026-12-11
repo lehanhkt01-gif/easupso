@@ -123,6 +123,7 @@ export async function POST(req: NextRequest) {
       summary,
       contentHtml,
       categoryId,
+      customCategoryName,
       villageId,
       orgCode,
       beneficiaryName,
@@ -134,7 +135,9 @@ export async function POST(req: NextRequest) {
       status = ArticleStatus.PUBLISHED,
     } = body;
 
-    if (!title || !contentHtml || !categoryId || !orgCode) {
+    const cleanCustomCategoryName = customCategoryName ? sanitizePlainText(customCategoryName) : '';
+
+    if (!title || !contentHtml || (!categoryId && !cleanCustomCategoryName) || !orgCode) {
       return NextResponse.json(
         { success: false, error: 'Vui lòng điền đầy đủ các trường bắt buộc (Tiêu đề, nội dung, chuyên mục, đơn vị).' },
         { status: 400 }
@@ -196,16 +199,39 @@ export async function POST(req: NextRequest) {
       const slugExists = await prisma.newsArticle.findUnique({ where: { slug: baseSlug } });
       const finalSlug = slugExists ? `${baseSlug}-${Math.random().toString(36).substring(2, 7)}` : baseSlug;
 
-      // 5.1. Khớp hoặc khởi tạo chuyên mục trong CSDL
-      let matchedCat = await prisma.newsCategory.findFirst({
-        where: {
-          OR: [
-            { id: categoryId },
-            { slug: categoryId },
-            { orgCode: (orgCode as OrgCode) || OrgCode.MTTQ },
-          ],
-        },
-      });
+      // 5.1. Khớp hoặc khởi tạo chuyên mục trong CSDL (hỗ trợ chuyên mục tự nhập tay)
+      let matchedCat = null;
+      if (cleanCustomCategoryName) {
+        const customSlug = generateVietnameseSlug(cleanCustomCategoryName) || `chuyen-muc-${Date.now()}`;
+        matchedCat = await prisma.newsCategory.findFirst({
+          where: {
+            OR: [
+              { slug: customSlug },
+              { name: { equals: cleanCustomCategoryName, mode: 'insensitive' } },
+            ],
+          },
+        });
+        if (!matchedCat) {
+          matchedCat = await prisma.newsCategory.create({
+            data: {
+              name: cleanCustomCategoryName,
+              slug: customSlug,
+              orgCode: (orgCode as OrgCode) || OrgCode.MTTQ,
+              badgeColor: '#1B4332',
+            },
+          });
+        }
+      } else {
+        matchedCat = await prisma.newsCategory.findFirst({
+          where: {
+            OR: [
+              { id: categoryId },
+              { slug: categoryId },
+              { orgCode: (orgCode as OrgCode) || OrgCode.MTTQ },
+            ],
+          },
+        });
+      }
 
       if (!matchedCat) {
         matchedCat = await prisma.newsCategory.findFirst({
