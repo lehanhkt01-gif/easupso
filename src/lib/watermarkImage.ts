@@ -300,40 +300,41 @@ export function drawEasupsoWatermark(
 ) {
   ctx.save();
 
-  // 1. Tính toán tỷ lệ co giãn Responsive (khoảng 20% - 24% chiều rộng ảnh)
-  // Target width của toàn bộ khối pill watermark
-  const targetPillWidth = Math.max(130, Math.min(width * 0.22, 450));
+  // 1. Tính toán tỷ lệ co giãn Responsive (khoảng 19% - 22% chiều rộng ảnh)
+  const targetPillWidth = Math.max(130, Math.min(width * 0.21, 420));
 
-  // Đo chiều rộng chữ ở cỡ font mẫu để tính tỷ lệ font chính xác
+  // Sử dụng font mềm mại, thanh thoát (700) thay cho Arial Black 900 thô cứng
   const sampleFontSize = 60;
-  const fontFamilies = 'Montserrat, Inter, "Arial Black", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.font = `900 ${sampleFontSize}px ${fontFamilies}`;
+  const fontFamilies = '"Plus Jakarta Sans", "Be Vietnam Pro", "Inter", "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.font = `700 ${sampleFontSize}px ${fontFamilies}`;
 
-  const sampleW_EA = ctx.measureText('EA').width;
-  const sampleW_SUP = ctx.measureText('SUP').width;
-  const sampleW_SO = ctx.measureText('SO.COM').width;
-  const sampleTotalTextWidth = sampleW_EA + sampleW_SUP + sampleW_SO;
+  const segments = [
+    { text: 'EA', gradTop: '#BBF7D0', gradBot: '#4ADE80' },
+    { text: 'SUP', gradTop: '#FDE68A', gradBot: '#F59E0B' },
+    { text: 'SO.COM', gradTop: '#A5F3FC', gradBot: '#38BDF8' },
+  ];
 
-  // Tỷ lệ padding: horizontal padding ~ 0.5 * fontSize mỗi bên, vertical ~ 0.28 * fontSize
-  // targetPillWidth = fontSize * (sampleTotalTextWidth / sampleFontSize + 1.0)
-  const widthRatio = sampleTotalTextWidth / sampleFontSize + 1.0;
+  // Khoảng cách chữ nhẹ nhàng giúp chữ thoáng và mềm mại hơn
+  const sampleLetterGap = sampleFontSize * 0.03;
+  const sampleTotalTextWidth =
+    segments.reduce((acc, s) => acc + ctx.measureText(s.text).width, 0) + sampleLetterGap * 2;
+
+  const widthRatio = sampleTotalTextWidth / sampleFontSize + 1.3;
   const fontSize = Math.max(11, Math.round(targetPillWidth / widthRatio));
 
-  // Thiết lập font chữ chính thức
-  ctx.font = `900 ${fontSize}px ${fontFamilies}`;
+  ctx.font = `700 ${fontSize}px ${fontFamilies}`;
   ctx.textBaseline = 'alphabetic';
 
-  const w_EA = ctx.measureText('EA').width;
-  const w_SUP = ctx.measureText('SUP').width;
-  const w_SO = ctx.measureText('SO.COM').width;
-  const totalTextW = w_EA + w_SUP + w_SO;
+  const letterGap = Math.max(0.5, fontSize * 0.03);
+  const measuredWidths = segments.map((s) => ctx.measureText(s.text).width);
+  const totalTextW = measuredWidths.reduce((a, b) => a + b, 0) + letterGap * 2;
 
-  // Kích thước của nền pill
-  const padX = Math.round(fontSize * 0.55);
-  const padY = Math.round(fontSize * 0.28);
+  // Kích thước khối pill bo tròn hoàn toàn (capsule) mềm mại
+  const padX = Math.round(fontSize * 0.72);
+  const padY = Math.round(fontSize * 0.26);
   const pillW = Math.round(totalTextW + padX * 2);
-  const pillH = Math.round(fontSize * 1.35 + padY * 2);
-  const radius = Math.round(pillH * 0.35);
+  const pillH = Math.round(fontSize * 1.25 + padY * 2);
+  const radius = Math.round(pillH / 2);
 
   // 2. Vị trí cố định: Góc dưới bên trái (Bottom-Left), cách mép ~3% chiều rộng ảnh (tối thiểu 12px)
   const marginX = Math.max(12, Math.round(width * 0.03));
@@ -342,78 +343,48 @@ export function drawEasupsoWatermark(
   const pillX = marginX;
   const pillY = height - marginY - pillH;
 
-  // 3. Vẽ nền pill bán trong suốt chống chói (rgba(10, 20, 32, 0.55)) bảo vệ độ tương phản trên mọi nền ảnh
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-  ctx.shadowBlur = Math.max(4, Math.round(fontSize * 0.3));
+  // 3. Vẽ nền pill kính mờ dịu mắt (rgba(15, 28, 22, 0.52)) với bóng đổ mềm
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+  ctx.shadowBlur = Math.max(6, Math.round(fontSize * 0.45));
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.max(1, Math.round(fontSize * 0.1));
+  ctx.shadowOffsetY = Math.max(2, Math.round(fontSize * 0.12));
 
   drawRoundedRect(ctx, pillX, pillY, pillW, pillH, radius);
-  ctx.fillStyle = 'rgba(10, 20, 32, 0.58)'; // Nền tối bán trong suốt bo góc nhẹ
+  ctx.fillStyle = 'rgba(15, 28, 22, 0.52)';
   ctx.fill();
 
-  // Viền mảnh tinh tế cho khối pill
+  // Viền sáng mảnh tinh tế cho khối capsule
   ctx.shadowColor = 'transparent';
   ctx.shadowBlur = 0;
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-  ctx.lineWidth = Math.max(1, Math.round(fontSize * 0.04));
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.lineWidth = Math.max(1, Math.round(fontSize * 0.045));
   ctx.stroke();
 
-  // 4. Căn giữa chữ theo chiều dọc bên trong pill (textBaseline = 'middle')
+  // 4. Căn giữa chữ theo chiều dọc bên trong pill
   ctx.textBaseline = 'middle';
-  const textCenterY = pillY + pillH / 2;
+  const textCenterY = pillY + pillH / 2 + fontSize * 0.03;
   let curX = pillX + padX;
 
-  const strokeWidth = Math.max(1, Math.round(fontSize * 0.04));
-  const topGradY = textCenterY - fontSize * 0.42;
-  const btmGradY = textCenterY + fontSize * 0.42;
+  const topGradY = textCenterY - fontSize * 0.45;
+  const btmGradY = textCenterY + fontSize * 0.45;
 
-  // --- CỤM 1: "EA" ---
-  // Gradient dọc từ xanh lá sáng (#A3E635) -> xanh lá đậm (#22C55E), viền #BEF264
-  const gradEA = ctx.createLinearGradient(0, topGradY, 0, btmGradY);
-  gradEA.addColorStop(0, '#A3E635');
-  gradEA.addColorStop(1, '#22C55E');
+  // Vẽ từng cụm chữ với gradient mượt mà và bóng chữ nhẹ (không viền cứng)
+  segments.forEach((seg, idx) => {
+    const grad = ctx.createLinearGradient(0, topGradY, 0, btmGradY);
+    grad.addColorStop(0, seg.gradTop);
+    grad.addColorStop(1, seg.gradBot);
 
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-  ctx.shadowBlur = Math.max(2, Math.round(fontSize * 0.15));
-  ctx.shadowOffsetY = 1;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = Math.max(2, Math.round(fontSize * 0.16));
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1;
 
-  ctx.strokeStyle = '#BEF264';
-  ctx.lineWidth = strokeWidth;
-  ctx.strokeText('EA', curX, textCenterY);
-
-  ctx.fillStyle = gradEA;
-  ctx.fillText('EA', curX, textCenterY);
-  curX += w_EA;
-
-  // --- CỤM 2: "SUP" ---
-  // Gradient dọc từ vàng cam (#FBBF24) -> cam đậm (#EA580C), viền #FDE047
-  const gradSUP = ctx.createLinearGradient(0, topGradY, 0, btmGradY);
-  gradSUP.addColorStop(0, '#FBBF24');
-  gradSUP.addColorStop(1, '#EA580C');
-
-  ctx.strokeStyle = '#FDE047';
-  ctx.lineWidth = strokeWidth;
-  ctx.strokeText('SUP', curX, textCenterY);
-
-  ctx.fillStyle = gradSUP;
-  ctx.fillText('SUP', curX, textCenterY);
-  curX += w_SUP;
-
-  // --- CỤM 3: "SO.COM" ---
-  // Gradient dọc từ xanh cyan sáng (#22D3EE) -> xanh dương (#2563EB), viền #67E8F9
-  const gradSO = ctx.createLinearGradient(0, topGradY, 0, btmGradY);
-  gradSO.addColorStop(0, '#22D3EE');
-  gradSO.addColorStop(1, '#2563EB');
-
-  ctx.strokeStyle = '#67E8F9';
-  ctx.lineWidth = strokeWidth;
-  ctx.strokeText('SO.COM', curX, textCenterY);
-
-  ctx.fillStyle = gradSO;
-  ctx.fillText('SO.COM', curX, textCenterY);
+    ctx.fillStyle = grad;
+    ctx.fillText(seg.text, curX, textCenterY);
+    curX += measuredWidths[idx] + letterGap;
+  });
 
   ctx.restore();
 }
