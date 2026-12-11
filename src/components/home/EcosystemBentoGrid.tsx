@@ -196,14 +196,14 @@ export function EcosystemBentoGrid() {
                 rel="noopener noreferrer"
                 className={`group bg-white/95 backdrop-blur-xs rounded-xl py-2.5 px-3 border border-[#E8E2D5] border-t-[3px] ${style.borderTop} ${style.borderHover} ${style.hoverBg} ${style.hoverGlow} shadow-xs hover:-translate-y-1 hover:shadow-md active:scale-[0.98] transition-all duration-200 flex flex-col`}
               >
-                {/* PHẦN TRÊN: ICON NẰM NGANG VỚI TÊN PHÂN HỆ & LINK DOMAIN */}
-                <div className="flex items-start gap-2 sm:gap-2.5">
+                {/* PHẦN TRÊN: ICON NẰM NGANG VỚI TÊN PHÂN HỆ */}
+                <div className="flex items-start gap-2">
                   {/* Icon container nhỏ gọn */}
                   <div className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center bg-gradient-to-br ${style.iconGradient} text-white shadow-xs group-hover:scale-105 transition-transform duration-200`}>
                     <IconComponent className="w-4 h-4" />
                   </div>
 
-                  {/* Dòng tên và link nằm ngang với icon */}
+                  {/* Dòng tên nằm ngang với icon */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1">
                       <h3 className="text-xs sm:text-[13px] font-bold text-[#14211B] group-hover:text-[#1B4332] transition-colors leading-tight">
@@ -213,12 +213,14 @@ export function EcosystemBentoGrid() {
                         <ArrowUpRight className="w-3 h-3 text-[#6B7C73] group-hover:text-[#14211B] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                       </div>
                     </div>
-
-                    {/* Subdomain link badge thu nhỏ và sát dòng tiêu đề */}
-                    <span className={`inline-block text-[10px] sm:text-[9.5px] font-mono px-1.5 py-0.5 rounded mt-0.5 truncate max-w-full font-semibold leading-none ${style.domainBadge}`}>
-                      {app.domain}
-                    </span>
                   </div>
+                </div>
+
+                {/* Subdomain link badge căn lề trái thẳng hàng với icon phía trên để hiển thị trọn vẹn tên miền */}
+                <div className="mt-1.5">
+                  <span className={`inline-block text-[10px] sm:text-[9.5px] font-mono px-1.5 py-0.5 rounded truncate max-w-full font-semibold leading-none ${style.domainBadge}`}>
+                    {app.domain}
+                  </span>
                 </div>
 
                 {/* PHẦN DƯỚI: NỘI DUNG MÔ TẢ ĐƯỢC KÉO SÁT LÊN TRÊN */}
