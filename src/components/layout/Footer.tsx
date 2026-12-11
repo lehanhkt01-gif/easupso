@@ -138,11 +138,26 @@ export function Footer() {
           </div>
         </div>
 
-        {/* 2. DÒNG BẢN QUYỀN */}
-        <div className="mt-8 pt-4 border-t border-[#1B4332]/50 text-center text-xs text-[#6B7C73]">
-          <p>
-            &copy; {new Date().getFullYear()} Cổng thông tin điện tử easupso.com. Bản quyền thuộc Ủy ban MTTQ Việt Nam xã Ea Súp.
+        {/* 2. DÒNG BẢN QUYỀN & LIÊN KẾT PHÁP LÝ */}
+        <div className="mt-8 pt-4 border-t border-[#1B4332]/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6B7C73]">
+          <p className="text-center sm:text-left">
+            &copy; {new Date().getFullYear()} Cổng thông tin điện tử easupso.com. Bản quyền thuộc Ủy ban MTTQ Việt Nam xã Ea Súp, tỉnh Đắk Lắk.
           </p>
+          <div className="flex items-center gap-4 text-[#E8F5EE]">
+            <a
+              href="https://easupso.com/chinh-sach-bao-mat"
+              className="hover:text-[#D4AF37] underline underline-offset-4 transition"
+            >
+              Chính sách bảo mật
+            </a>
+            <span className="opacity-40">&bull;</span>
+            <a
+              href="https://easupso.com/dieu-khoan-su-dung"
+              className="hover:text-[#D4AF37] underline underline-offset-4 transition"
+            >
+              Điều khoản sử dụng
+            </a>
+          </div>
         </div>
       </div>
     </footer>

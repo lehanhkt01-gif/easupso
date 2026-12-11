@@ -1,0 +1,22 @@
+# easupso.com — Cổng thông tin Hệ sinh thái Chuyển đổi số xã Ea Súp, tỉnh Đắk Lắk
+
+> Cơ quan chủ quản: Ủy ban Mặt trận Tổ quốc Việt Nam xã Ea Súp, tỉnh Đắk Lắk (phối hợp cùng Đảng ủy, HĐND, UBND và các tổ chức chính trị - xã hội xã Ea Súp).
+> Mô hình hành chính: Chính quyền 3 cấp (Xã Ea Súp trực thuộc tỉnh Đắk Lắk; không còn cấp huyện).
+> Phạm vi cơ sở: 20 thôn, buôn (Thôn 1 đến Thôn 13, Thôn Thắng Lợi, Thôn Đoàn Kết, Thôn Hòa Bình, Thôn Bình Lợi, Buôn A, Buôn B, Buôn C).
+> Đường dây nóng: 0888 023 023 | Email: Easupsohoa@gmail.com
+
+## Mục đích & Chức năng chính
+- Cổng thông tin trung tâm, định danh đăng nhập một cửa (Google SSO / RBAC + ABAC) và Tòa soạn số đăng tải tin tức thời sự, hoạt động Mặt trận, đoàn thể và 20 thôn, buôn.
+- Điều hướng tới 8 phân hệ chuyên sâu trong Hệ sinh thái Ea Súp Số:
+  1. Lịch Công Tác Số: https://lichcongtac.easupso.com — Lịch họp, tiếp dân và điều hành của Đảng ủy, HĐND, UBND, UBMTTQVN xã.
+  2. Tiếng Nói Cử Tri: https://ykien.easupso.com — Tiếp nhận, xử lý phản ánh hiện trường và kiến nghị của nhân dân 20 thôn, buôn.
+  3. Nông Nghiệp Số: https://nongnghiep.easupso.com — Chợ nông sản số, giá nông sản, nhật ký mùa vụ và vùng trồng.
+  4. Du Lịch & Văn Hóa: https://dulich.easupso.com — Di tích tháp Yang Prông, hồ Ea Súp Thượng, bản đồ du lịch và văn hóa buôn làng.
+  5. Hội Cựu Chiến Binh: https://ccb.easupso.com — Hệ thống điều hành, nghiệp vụ Hội CCB và nghĩa tình đồng đội.
+  6. An Sinh Xã Hội: https://nguoingheo.easupso.com — Quỹ Vì người nghèo, sao kê minh bạch và xóa nhà tạm, nhà dột nát.
+  7. Thi Trực Tuyến: https://thi.easupso.com — Cổng thi trực tuyến tìm hiểu lịch sử, chính trị, văn hóa và pháp luật.
+  8. QR Studio: https://qr.easupso.com — Tạo mã QR Tĩnh tức thì và QR Động theo dõi lượt quét.
+
+## Thông tin pháp lý (Nghị định 13/2023/NĐ-CP)
+- Chính sách bảo mật dữ liệu cá nhân: https://easupso.com/chinh-sach-bao-mat
+- Điều khoản sử dụng: https://easupso.com/dieu-khoan-su-dung

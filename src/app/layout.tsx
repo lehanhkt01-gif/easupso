@@ -5,7 +5,7 @@ import { SessionProvider } from '@/components/providers/SessionProvider';
 export const metadata: Metadata = {
   title: 'Hệ sinh thái số xã Ea Súp — Cổng thông tin easupso.com',
   description:
-    'Cổng thông tin & Trang chủ Hệ sinh thái Chuyển đổi số xã Ea Súp, tỉnh Đắk Lắk. Cơ quan chủ quản: Ủy ban MTTQ Việt Nam xã Ea Súp chủ trì phối hợp cùng Đảng ủy, HĐND, UBND và các đoàn thể.',
+    'Cổng thông tin Hệ sinh thái Chuyển đổi số xã Ea Súp, tỉnh Đắk Lắk do Ủy ban MTTQ Việt Nam xã chủ trì phối hợp cùng Đảng ủy, HĐND, UBND.',
   keywords: [
     'Ea Súp',
     'easupso.com',
@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'Ủy ban MTTQ Việt Nam xã Ea Súp' }],
   metadataBase: new URL('https://easupso.com'),
+  alternates: {
+    canonical: '/',
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
