@@ -180,10 +180,19 @@ export function NewsroomSection({
     setTimeout(() => setActionNotice(null), 4000);
   }
 
+  // Sắp xếp danh sách tin mới nhất lên trên cùng (theo publishedAt / createdAt giảm dần)
+  const sortedArticles = useMemo(() => {
+    return [...articles].sort((a, b) => {
+      const timeA = new Date(a.publishedAt || a.createdAt).getTime() || 0;
+      const timeB = new Date(b.publishedAt || b.createdAt).getTime() || 0;
+      return timeB - timeA;
+    });
+  }, [articles]);
+
   // Danh sách các tin cho Slider Tiêu điểm (Tối đa 6 bài viết mới nhất)
   const sliderArticles = useMemo(() => {
-    return articles.slice(0, Math.min(articles.length, 6));
-  }, [articles]);
+    return sortedArticles.slice(0, Math.min(sortedArticles.length, 6));
+  }, [sortedArticles]);
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -222,10 +231,13 @@ export function NewsroomSection({
     setActiveSlide(index);
   };
 
-  // Phân chia bài viết cho bố cục Editorial: Bản tin tiêu điểm xoay vòng + Các tin vệ tinh
-  const leadStory = sliderArticles[activeSlide] || articles[0] || null;
-  const secondaryStories = articles.slice(1, 4);
-  const remainingStories = articles.slice(4);
+  // Phân chia bài viết cho bố cục Editorial:
+  // - Bên trái: Bản tin tiêu điểm xoay vòng
+  // - Cột bên phải: 6 bản tin mới nhất xếp từ trên xuống dưới (tin mới nhất luôn nằm trên cùng)
+  // - Phía dưới: Các bản tin tiếp theo từ vị trí thứ 7 trở đi
+  const leadStory = sliderArticles[activeSlide] || sortedArticles[0] || null;
+  const secondaryStories = sortedArticles.slice(0, 6);
+  const remainingStories = sortedArticles.slice(6);
 
   return (
     <section id="tin-tuc" className="py-12 sm:py-16 bg-[#FAF8F5] border-t border-[#E6E2D8] overflow-x-clip">
@@ -512,15 +524,19 @@ export function NewsroomSection({
                   </Link>
                 </div>
 
-                {/* DANH SÁCH BẢN TIN VỆ TINH PHÍA PHẢI (NẾU CÓ) */}
+                {/* DANH SÁCH BẢN TIN XẾP THEO CỘT BÊN PHẢI (TIN MỚI NHẤT Ở TRÊN CÙNG, TỐI ĐA 6 TIN) */}
                 {secondaryStories.length > 0 && (
-                  <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
-                    {secondaryStories.map((art) => {
-                      const imageCount = art.images?.length || (art.thumbnailUrl ? 1 : 0);
+                  <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-3">
+                    {secondaryStories.map((art, idx) => {
+                      const isCurrentSlide = leadStory?.id === art.id;
                       return (
                         <div
                           key={art.id}
-                          className="bg-white rounded-2xl border border-[#E6E2D8] shadow-xs hover:shadow-md transition-all overflow-hidden p-3.5 sm:p-4 group relative flex flex-col justify-between"
+                          className={`bg-white rounded-2xl border shadow-xs hover:shadow-md transition-all overflow-hidden p-3 group relative flex flex-col justify-between ${
+                            isCurrentSlide
+                              ? 'border-[#0F3D2E]/50 ring-1 ring-[#0F3D2E]/20 bg-[#FAF7F2]/50'
+                              : 'border-[#E6E2D8]'
+                          }`}
                         >
                           {/* Nút sửa/xóa cho cán bộ */}
                           {isStaff && (
@@ -544,9 +560,9 @@ export function NewsroomSection({
                             </div>
                           )}
 
-                          <Link href={`/news/${art.slug}`} className="flex gap-3.5 items-start">
+                          <Link href={`/news/${art.slug}`} className="flex gap-3 items-start">
                             {/* Ảnh thumbnail nhỏ */}
-                            <div className="relative w-24 sm:w-28 aspect-[4/3] rounded-xl overflow-hidden bg-stone-100 shrink-0">
+                            <div className="relative w-20 sm:w-24 aspect-[4/3] rounded-xl overflow-hidden bg-stone-100 shrink-0">
                               <img
                                 src={
                                   art.thumbnailUrl ||
@@ -557,6 +573,11 @@ export function NewsroomSection({
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 loading="lazy"
                               />
+                              {idx === 0 && (
+                                <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#C85A32] text-white text-[9px] font-bold uppercase shadow-xs">
+                                  Mới nhất
+                                </span>
+                              )}
                             </div>
 
                             {/* Tiêu đề & metadata */}

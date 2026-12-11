@@ -74,7 +74,7 @@ export default async function HomePage() {
           },
         },
         orderBy: { publishedAt: 'desc' },
-        take: 9,
+        take: 12,
       }),
 
       prisma.siteSetting.findUnique({
