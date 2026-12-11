@@ -36,13 +36,27 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug: rawSlug } = await params;
   const slug = decodeURIComponent(rawSlug);
-  let article: { title: string; summary: string; thumbnailUrl: string | null } | null = null;
+  let article: {
+    slug?: string;
+    title: string;
+    summary: string;
+    thumbnailUrl: string | null;
+    contentHtml?: string | null;
+    publishedAt?: string | Date | null;
+  } | null = null;
   try {
     article = await prisma.newsArticle.findFirst({
       where: {
         OR: [{ slug }, { slug: rawSlug }],
       },
-      select: { title: true, summary: true, thumbnailUrl: true },
+      select: {
+        slug: true,
+        title: true,
+        summary: true,
+        thumbnailUrl: true,
+        contentHtml: true,
+        publishedAt: true,
+      },
     });
   } catch {}
 
@@ -53,19 +67,47 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!article) return { title: 'Bản tin không tồn tại — Cổng thông tin Ea Súp' };
 
+  const articleSlug = article.slug || slug;
+  const articleUrl = `https://easupso.com/news/${encodeURIComponent(articleSlug)}`;
+  const rawCover = getCoverImageUrl(article.contentHtml || '', article.thumbnailUrl);
+  const absoluteOgImage = rawCover
+    ? rawCover.startsWith('http://') || rawCover.startsWith('https://')
+      ? rawCover
+      : `https://easupso.com${rawCover.startsWith('/') ? '' : '/'}${rawCover}`
+    : 'https://easupso.com/images/og-share.png';
+
+  const cleanDesc = (article.summary || article.title || '').trim();
+
   return {
-    title: `${article.title} — Cổng thông tin Ea Súp`,
-    description: article.summary,
+    title: `${article.title} — easupso.com`,
+    description: cleanDesc,
+    alternates: {
+      canonical: articleUrl,
+    },
     openGraph: {
       title: article.title,
-      description: article.summary,
-      images: article.thumbnailUrl ? [article.thumbnailUrl] : ['/images/og-share.png'],
+      description: cleanDesc,
+      url: articleUrl,
+      siteName: 'easupso.com',
+      locale: 'vi_VN',
+      type: 'article',
+      ...(article.publishedAt
+        ? { publishedTime: new Date(article.publishedAt).toISOString() }
+        : {}),
+      images: [
+        {
+          url: absoluteOgImage,
+          width: 1200,
+          height: 630,
+          alt: article.title,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: article.title,
-      description: article.summary,
-      images: article.thumbnailUrl ? [article.thumbnailUrl] : ['/images/og-share.png'],
+      description: cleanDesc,
+      images: [absoluteOgImage],
     },
   };
 }
