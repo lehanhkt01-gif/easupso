@@ -125,6 +125,15 @@ export function Footer() {
                 <span>7. Thi Trực Tuyến</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
+              <a
+                href="https://qr.easupso.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#D4AF37] flex items-center justify-between py-1 transition"
+              >
+                <span>8. QR STUDIO</span>
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </a>
             </div>
           </div>
         </div>

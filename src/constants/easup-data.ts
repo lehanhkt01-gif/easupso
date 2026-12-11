@@ -205,4 +205,23 @@ export const CORE_WEBAPPS: readonly CoreWebAppDefinition[] = [
       awardedPrizes: 15,
     },
   },
+  {
+    slug: 'qrstudio',
+    name: 'QR STUDIO',
+    subdomainUrl: 'https://qr.easupso.com',
+    shortDescription: 'Tạo mã QR Tĩnh tức thì, QR Động theo dõi lượt quét, tất cả trong một.',
+    badgeText: 'QR Studio',
+    iconName: 'QrCode',
+    bentoSpan: 'col-span-12 md:col-span-6 lg:col-span-4',
+    ctaPrimaryText: 'Tạo mã QR ngay',
+    ctaSecondaryText: 'Quản lý QR Động',
+    ctaSecondaryUrl: 'https://qr.easupso.com',
+    displayOrder: 8,
+    isCore: true,
+    liveMetrics: {
+      staticQr: 'Không giới hạn',
+      dynamicQr: 'Theo dõi lượt quét',
+      status: 'Hoạt động',
+    },
+  },
 ] as const;

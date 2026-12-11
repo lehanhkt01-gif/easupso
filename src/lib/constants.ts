@@ -95,5 +95,11 @@ export const EASUP_SYSTEM_METADATA = {
       url: 'https://thi.easupso.com',
       description: 'Cổng thi trực tuyến kiến thức, hình ảnh, video clip',
     },
+    {
+      id: 'qrstudio',
+      name: 'QR STUDIO',
+      url: 'https://qr.easupso.com',
+      description: 'Tạo mã QR Tĩnh tức thì, QR Động theo dõi lượt quét, tất cả trong một',
+    },
   ],
 } as const;

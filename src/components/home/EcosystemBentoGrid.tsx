@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   HeartHandshake,
   Award,
+  QrCode,
   ArrowUpRight,
 } from 'lucide-react';
 
@@ -146,6 +147,25 @@ const ECOSYSTEM_APPS = [
       accentColor: '#0284C7',
     },
   },
+  {
+    id: 'qrstudio',
+    title: 'QR STUDIO',
+    domain: 'qr.easupso.com',
+    url: 'https://qr.easupso.com',
+    desc: 'Tạo mã QR Tĩnh tức thì, QR Động theo dõi lượt quét, tất cả trong một',
+    actionText: 'Tạo mã QR ngay',
+    icon: QrCode,
+    colorStyle: {
+      borderTop: 'border-t-[#0D9488]',
+      borderHover: 'hover:border-[#0D9488]',
+      iconGradient: 'from-[#0F766E] to-[#0D9488]',
+      hoverBg: 'hover:bg-gradient-to-b hover:from-white hover:to-teal-50/80',
+      hoverGlow: 'hover:shadow-[0_12px_24px_-6px_rgba(13,148,136,0.35)]',
+      domainBadge: 'bg-teal-50/80 text-teal-900 border-teal-200/80',
+      btnBg: 'bg-[#0D9488] hover:bg-[#0F766E]',
+      accentColor: '#0D9488',
+    },
+  },
 ];
 
 export function EcosystemBentoGrid() {
@@ -162,8 +182,8 @@ export function EcosystemBentoGrid() {
           </div>
         </div>
 
-        {/* LƯỚI 7 THẺ PHÂN HỆ SỐ CỐT LÕI - THU GỌN CHIỀU CAO 1/2, CÁC HÀNG CHỮ SÁT NHAU */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 sm:gap-3">
+        {/* LƯỚI 8 THẺ PHÂN HỆ SỐ CỐT LÕI - THU GỌN CHIỀU CAO 1/2, CÁC HÀNG CHỮ SÁT NHAU */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2.5 sm:gap-3">
           {ECOSYSTEM_APPS.map((app) => {
             const IconComponent = app.icon;
             const style = app.colorStyle;

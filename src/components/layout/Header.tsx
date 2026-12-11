@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   HeartHandshake,
   Award,
+  QrCode,
   ExternalLink,
   Home,
 } from 'lucide-react';
@@ -106,6 +107,13 @@ export function Header() {
       isExternal: true,
       icon: Award,
       domain: 'thi.easupso.com',
+    },
+    {
+      label: 'QR STUDIO',
+      href: 'https://qr.easupso.com',
+      isExternal: true,
+      icon: QrCode,
+      domain: 'qr.easupso.com',
     },
   ];
 
