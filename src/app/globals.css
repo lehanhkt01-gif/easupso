@@ -274,3 +274,76 @@ h1, h2, h3, h4, h5, h6 {
   background-color: rgba(16, 185, 129, 0.4);
   animation: pulse-ring 2s infinite ease-in-out;
 }
+
+/* Định dạng văn bản bản tin (WYSIWYG Editor & EditorialArticleView) */
+.editorial-prose ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.editorial-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.editorial-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.editorial-prose strong,
+.editorial-prose b {
+  font-weight: 700;
+}
+
+.editorial-prose em,
+.editorial-prose i {
+  font-style: italic;
+}
+
+.editorial-prose u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Kiểu hiển thị trực tiếp bên trong khung soạn thảo WYSIWYG */
+.editorial-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #9CA3AF;
+  pointer-events: none;
+}
+
+.editorial-editor p {
+  margin-bottom: 0.75rem;
+}
+
+.editorial-editor h2 {
+  font-family: var(--font-editorial);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1B4332;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #E8E2D5;
+}
+
+.editorial-editor h3 {
+  font-size: 1.075rem;
+  font-weight: 700;
+  color: #C85A32;
+  margin-top: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.editorial-editor blockquote {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  background-color: #FAF7F2;
+  border-left: 4px solid #1B4332;
+  border-radius: 0.5rem;
+  font-style: italic;
+}

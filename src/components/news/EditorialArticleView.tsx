@@ -640,7 +640,7 @@ export function EditorialArticleView({
 
       {/* 3. THÂN BÀI VIẾT (EDITORIAL BODY & SMART PLACEMENT) */}
       <div
-        className="max-w-[760px] mx-auto px-6 sm:px-10 py-6 text-[#14211B] text-justify leading-[1.8]"
+        className="editorial-prose max-w-[760px] mx-auto px-6 sm:px-10 py-6 text-[#14211B] text-justify leading-[1.8]"
         style={{ fontSize: `${fontSize}px` }}
       >
         {parsedBlocks.map((block, idx) => {

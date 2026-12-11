@@ -22,9 +22,7 @@ import {
   Quote,
   List,
   ListOrdered,
-  AlignJustify,
-  AlignLeft,
-  AlignCenter,
+  RemoveFormatting,
   Wand2,
   ArrowUp,
   ArrowDown,
@@ -84,18 +82,32 @@ function getSuggestedAuthor(orgCode: string, catName?: string): string {
   }
 }
 
-function formatContentToParagraphHtml(rawText: string): string {
+function convertLegacyMarkdownToHtml(rawText: string): string {
   if (!rawText || !rawText.trim()) return '';
-  const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  let text = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
-  // Tách theo 2 dấu xuống dòng (khoảng trống chuẩn giữa các đoạn văn)
-  let rawBlocks = normalized
+  // Chuyển đổi các cú pháp Markdown inline còn sót (**đậm**, *nghiêng*) sang HTML
+  const applyInlineMarkdown = (str: string) =>
+    str
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+
+  // Nếu đã là HTML (có thẻ block hoặc inline HTML)
+  const hasHtmlTags = /<\/?(p|div|h[1-6]|blockquote|ul|ol|li|strong|b|em|i|u|br)\b/i.test(text);
+  if (hasHtmlTags) {
+    // Chỉ chuyển đổi markdown **...** hoặc *...* bên ngoài thẻ HTML
+    return text
+      .split(/(<[^>]+>)/g)
+      .map((part) => (part.startsWith('<') ? part : applyInlineMarkdown(part)))
+      .join('');
+  }
+
+  // Nếu là văn bản thuần hoặc Markdown cũ -> chuyển sang HTML chuẩn
+  let rawBlocks = text
     .split(/\n\s*\n+/)
     .map((b) => b.trim())
     .filter(Boolean);
 
-  // Nếu người dùng không cách dòng trống mà chỉ xuống dòng 1 lần giữa các dòng
-  // (ví dụ copy paste nguyên bản tin từ Word hoặc Zalo):
   if (rawBlocks.length === 1 && rawBlocks[0].includes('\n')) {
     const lines = rawBlocks[0].split('\n').map((l) => l.trim()).filter(Boolean);
     if (lines.length >= 2) {
@@ -106,17 +118,63 @@ function formatContentToParagraphHtml(rawText: string): string {
   return rawBlocks
     .map((block) => {
       if (block.startsWith('## ')) {
-        return `<h2>${block.slice(3).trim()}</h2>`;
+        return `<h2>${applyInlineMarkdown(block.slice(3).trim())}</h2>`;
       }
       if (block.startsWith('### ')) {
-        return `<h3>${block.slice(4).trim()}</h3>`;
+        return `<h3>${applyInlineMarkdown(block.slice(4).trim())}</h3>`;
       }
       if (block.startsWith('> ')) {
-        return `<blockquote>${block.slice(2).trim()}</blockquote>`;
+        return `<blockquote>${applyInlineMarkdown(block.slice(2).trim())}</blockquote>`;
       }
-      return `<p>${block.replace(/\n/g, '<br/>')}</p>`;
+      const lines = block.split('\n').map((l) => l.trim());
+      if (lines.every((l) => /^[-*]\s+/.test(l))) {
+        const items = lines.map((l) => `<li>${applyInlineMarkdown(l.replace(/^[-*]\s+/, ''))}</li>`).join('');
+        return `<ul>${items}</ul>`;
+      }
+      if (lines.every((l) => /^\d+\.\s+/.test(l))) {
+        const items = lines.map((l) => `<li>${applyInlineMarkdown(l.replace(/^\d+\.\s+/, ''))}</li>`).join('');
+        return `<ol>${items}</ol>`;
+      }
+      return `<p>${applyInlineMarkdown(block).replace(/\n/g, '<br/>')}</p>`;
     })
     .join('\n');
+}
+
+function cleanEditorHtml(dirtyHtml: string): string {
+  if (!dirtyHtml) return '';
+  let html = convertLegacyMarkdownToHtml(dirtyHtml);
+
+  // Chuẩn hóa thẻ b/i sang strong/em và loại bỏ style/class rác từ Word/Zalo
+  html = html
+    .replace(/<b(\s[^>]*)?>/gi, '<strong>')
+    .replace(/<\/b>/gi, '</strong>')
+    .replace(/<i(\s[^>]*)?>/gi, '<em>')
+    .replace(/<\/i>/gi, '</em>')
+    .replace(/<div(\s[^>]*)?>/gi, '<p>')
+    .replace(/<\/div>/gi, '</p>')
+    .replace(/<\/?(span|font|o:p|meta|style|script)[^>]*>/gi, '')
+    .replace(/\s+(style|class|dir|align|face|size|color)=(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+  // Đảm bảo nếu không có thẻ block bao ngoài thì bọc <p>
+  const trimmed = html.trim();
+  if (trimmed && !/^<(p|h[1-6]|blockquote|ul|ol)\b/i.test(trimmed)) {
+    return `<p>${trimmed}</p>`;
+  }
+  return trimmed;
+}
+
+function formatContentToParagraphHtml(rawHtmlOrText: string): string {
+  if (!rawHtmlOrText || !rawHtmlOrText.trim()) return '';
+  return cleanEditorHtml(rawHtmlOrText);
+}
+
+function isEditorContentEmpty(html: string): boolean {
+  if (!html) return true;
+  const plain = html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .trim();
+  return plain.length === 0;
 }
 
 export function NewsEditorModal({
@@ -163,7 +221,19 @@ export function NewsEditorModal({
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const needsEditorSyncRef = useRef<boolean>(false);
+
+  const [activeFormats, setActiveFormats] = useState({
+    bold: false,
+    italic: false,
+    underline: false,
+    h2: false,
+    h3: false,
+    blockquote: false,
+    ul: false,
+    ol: false,
+  });
 
   // Nạp danh mục và thôn buôn thực tế từ CSDL
   useEffect(() => {
@@ -200,18 +270,11 @@ export function NewsEditorModal({
       setTitle(articleToEdit.title || '');
       setSummary(articleToEdit.summary || '');
 
-      // Tách văn bản thuần từ contentHtml, giữ nguyên vẹn cấu trúc ngắt đoạn (\n\n)
-      let rawContent = stripGalleryFromHtml(articleToEdit.contentHtml || '');
-      rawContent = rawContent
-        .replace(/<\/h[1-6]>/gi, '\n\n')
-        .replace(/<\/blockquote>/gi, '\n\n')
-        .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
-        .replace(/<\/p>/gi, '\n\n')
-        .replace(/<p[^>]*>/gi, '')
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
-      setContent(rawContent);
+      // Giữ nguyên định dạng HTML phong phú (in đậm, nghiêng, gạch chân, tiêu đề, trích dẫn, danh sách)
+      const strippedHtml = stripGalleryFromHtml(articleToEdit.contentHtml || '');
+      const normalizedHtml = convertLegacyMarkdownToHtml(strippedHtml);
+      setContent(normalizedHtml);
+      needsEditorSyncRef.current = true;
 
       setCategoryId(articleToEdit.categoryId || categories[0]?.id || '');
       setVillageId(articleToEdit.villageId || '');
@@ -236,7 +299,8 @@ export function NewsEditorModal({
           if (draft && draft.title) {
             setTitle(draft.title || '');
             setSummary(draft.summary || '');
-            setContent(draft.content || '');
+            setContent(convertLegacyMarkdownToHtml(draft.content || ''));
+            needsEditorSyncRef.current = true;
             setCategoryId(draft.categoryId || categories[0]?.id || '');
             setVillageId(draft.villageId || '');
             setOrgCode(draft.orgCode || 'MTTQ');
@@ -254,6 +318,7 @@ export function NewsEditorModal({
       setTitle('');
       setSummary('');
       setContent('');
+      needsEditorSyncRef.current = true;
       setCategoryId(categories[0]?.id || '');
       setVillageId('');
       setOrgCode('MTTQ');
@@ -266,7 +331,19 @@ export function NewsEditorModal({
     setUploadError(null);
     setSubmitError(null);
     setActiveTab('editor');
+    needsEditorSyncRef.current = true;
   }, [articleToEdit, isOpen, categories]);
+
+  // Đồng bộ nội dung vào khung soạn thảo WYSIWYG khi mở Modal hoặc chuyển từ tab Xem trước về Soạn thảo
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'editor') return;
+    if (editorRef.current && (needsEditorSyncRef.current || editorRef.current.innerHTML !== content)) {
+      if (needsEditorSyncRef.current || !editorRef.current.innerHTML) {
+        editorRef.current.innerHTML = content || '';
+        needsEditorSyncRef.current = false;
+      }
+    }
+  }, [isOpen, activeTab, content]);
 
   // Tự động lưu bản nháp vào localStorage khi tạo mới
   useEffect(() => {
@@ -301,6 +378,9 @@ export function NewsEditorModal({
     setTitle('');
     setSummary('');
     setContent('');
+    if (editorRef.current) {
+      editorRef.current.innerHTML = '';
+    }
     setAuthorName(getSuggestedAuthor(orgCode));
     setMediaItems([]);
     setHasDraftNotice(false);
@@ -318,41 +398,79 @@ export function NewsEditorModal({
     }
   }
 
-  // THANH CÔNG CỤ ĐỊNH DẠNG VĂN BẢN (Editorial Toolbar)
-  function applyFormatting(prefix: string, suffix = '', placeholder = '') {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selected = content.substring(start, end) || placeholder;
-
-    const replacement = `${prefix}${selected}${suffix}`;
-    const nextContent = content.substring(0, start) + replacement + content.substring(end);
-    setContent(nextContent);
-
-    // Đưa con trỏ chuột về vị trí hợp lý
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
-    }, 50);
+  // Cập nhật trạng thái các nút định dạng đang kích hoạt tại vị trí con trỏ
+  function updateActiveFormats() {
+    if (typeof document === 'undefined') return;
+    try {
+      const block = (document.queryCommandValue('formatBlock') || '').toLowerCase().replace(/[<>]/g, '');
+      setActiveFormats({
+        bold: document.queryCommandState('bold'),
+        italic: document.queryCommandState('italic'),
+        underline: document.queryCommandState('underline'),
+        h2: block === 'h2',
+        h3: block === 'h3',
+        blockquote: block === 'blockquote',
+        ul: document.queryCommandState('insertUnorderedList'),
+        ol: document.queryCommandState('insertOrderedList'),
+      });
+    } catch {}
   }
 
-  // Dọn dẹp khoảng trắng thừa và định dạng đoạn văn từ Word/Zalo
+  // THANH CÔNG CỤ ĐỊNH DẠNG VĂN BẢN TRỰC QUAN (WYSIWYG Editorial Toolbar)
+  function execFormatCommand(command: string, value?: string) {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.focus();
+
+    if (command === 'formatBlock' && value) {
+      const targetTag = value.toLowerCase().replace(/[<>]/g, '');
+      const currentBlock = (document.queryCommandValue('formatBlock') || '').toLowerCase().replace(/[<>]/g, '');
+      if (currentBlock === targetTag) {
+        document.execCommand('formatBlock', false, '<p>');
+      } else {
+        document.execCommand('formatBlock', false, `<${targetTag}>`);
+      }
+    } else {
+      document.execCommand(command, false, value);
+    }
+
+    setContent(editor.innerHTML);
+    updateActiveFormats();
+  }
+
+  // Xử lý dán văn bản sạch từ Word / Zalo / Web
+  function handleEditorPaste(e: React.ClipboardEvent<HTMLDivElement>) {
+    e.preventDefault();
+    const htmlData = e.clipboardData.getData('text/html');
+    const textData = e.clipboardData.getData('text/plain');
+
+    if (htmlData) {
+      const cleaned = cleanEditorHtml(htmlData);
+      document.execCommand('insertHTML', false, cleaned);
+    } else if (textData) {
+      const converted = convertLegacyMarkdownToHtml(textData);
+      document.execCommand('insertHTML', false, converted || textData.replace(/\n/g, '<br/>'));
+    }
+
+    if (editorRef.current) {
+      setContent(editorRef.current.innerHTML);
+      updateActiveFormats();
+    }
+  }
+
+  // Dọn dẹp khoảng trắng thừa và định dạng rác từ Word/Zalo
   function handleCleanAndNormalizeText() {
-    if (!content) return;
-    let cleaned = content;
-    // Bỏ ký tự điều khiển độc hại
+    const currentHtml = editorRef.current?.innerHTML || content;
+    if (!currentHtml) return;
+    let cleaned = cleanEditorHtml(currentHtml);
     cleaned = cleaned.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
-    // Chuẩn hóa dòng trắng thừa (tối đa 2 dấu xuống dòng)
-    cleaned = cleaned.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-    cleaned = cleaned.replace(/[ \t]+/g, ' ');
-    cleaned = cleaned.replace(/\n\s*\n\s*\n+/g, '\n\n');
-    const lines = cleaned.split('\n').map((line) => line.trim());
-    cleaned = lines.join('\n');
-    // Đảm bảo các đoạn độc lập cách nhau bởi 2 dấu xuống dòng (\n\n)
-    const paragraphs = cleaned.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-    setContent(paragraphs.join('\n\n'));
+    cleaned = cleaned.replace(/(?:<p>\s*(?:<br\s*\/?>|&nbsp;)?\s*<\/p>\s*)+/gi, '');
+    setContent(cleaned);
+    if (editorRef.current) {
+      editorRef.current.innerHTML = cleaned;
+    }
+    updateActiveFormats();
   }
 
   // XỬ LÝ TẢI ẢNH (Tối đa 7 ảnh, mỗi ảnh < 5MB)
@@ -549,7 +667,7 @@ export function NewsEditorModal({
       setActiveTab('editor');
       return;
     }
-    if (!content.trim()) {
+    if (isEditorContentEmpty(content)) {
       setSubmitError('Vui lòng nhập nội dung chi tiết bài viết.');
       setActiveTab('editor');
       return;
@@ -639,7 +757,10 @@ export function NewsEditorModal({
             <div className="flex bg-black/30 p-1 rounded-xl border border-white/10 text-xs">
               <button
                 type="button"
-                onClick={() => setActiveTab('editor')}
+                onClick={() => {
+                  needsEditorSyncRef.current = true;
+                  setActiveTab('editor');
+                }}
                 className={`p-2 sm:px-3 sm:py-1.5 rounded-lg font-bold flex items-center justify-center transition cursor-pointer ${
                   activeTab === 'editor'
                     ? 'bg-[#D4AF37] text-[#14211B] shadow-xs'
@@ -844,31 +965,49 @@ export function NewsEditorModal({
                 </button>
               </div>
 
-              {/* THANH CÔNG CỤ EDITORIAL TOOLBAR */}
+              {/* THANH CÔNG CỤ EDITORIAL TOOLBAR (WYSIWYG) */}
               <div className="p-1.5 bg-[#F4F1EA] border border-[#D5CBBA] border-b-0 rounded-t-xl flex flex-wrap items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => applyFormatting('**', '**', 'chữ in đậm')}
-                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition font-bold"
-                  title="In đậm (Bold)"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('bold')}
+                  className={`p-1.5 rounded-lg transition font-bold cursor-pointer ${
+                    activeFormats.bold
+                      ? 'bg-[#1B4332] text-white shadow-xs'
+                      : 'hover:bg-white text-[#14211B]'
+                  }`}
+                  title="In đậm (Ctrl+B)"
+                  aria-label="In đậm"
                 >
                   <Bold className="w-4 h-4" />
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => applyFormatting('*', '*', 'chữ in nghiêng')}
-                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition"
-                  title="In nghiêng (Italic)"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('italic')}
+                  className={`p-1.5 rounded-lg transition cursor-pointer ${
+                    activeFormats.italic
+                      ? 'bg-[#1B4332] text-white shadow-xs'
+                      : 'hover:bg-white text-[#14211B]'
+                  }`}
+                  title="In nghiêng (Ctrl+I)"
+                  aria-label="In nghiêng"
                 >
                   <Italic className="w-4 h-4" />
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => applyFormatting('<u>', '</u>', 'chữ gạch chân')}
-                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition"
-                  title="Gạch chân (Underline)"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('underline')}
+                  className={`p-1.5 rounded-lg transition cursor-pointer ${
+                    activeFormats.underline
+                      ? 'bg-[#1B4332] text-white shadow-xs'
+                      : 'hover:bg-white text-[#14211B]'
+                  }`}
+                  title="Gạch chân (Ctrl+U)"
+                  aria-label="Gạch chân"
                 >
                   <UnderlineIcon className="w-4 h-4" />
                 </button>
@@ -877,29 +1016,45 @@ export function NewsEditorModal({
 
                 <button
                   type="button"
-                  onClick={() => applyFormatting('\n\n## ', '\n\n', 'Tiêu đề phụ lớn')}
-                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition flex items-center gap-1 text-xs font-bold"
-                  title="Tiêu đề phụ lớn (Heading H2)"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('formatBlock', 'h2')}
+                  className={`p-1.5 rounded-lg transition flex items-center cursor-pointer ${
+                    activeFormats.h2
+                      ? 'bg-[#1B4332] text-white shadow-xs'
+                      : 'hover:bg-white text-[#14211B]'
+                  }`}
+                  title="Tiêu đề phụ lớn (H2)"
+                  aria-label="Tiêu đề phụ lớn H2"
                 >
                   <Heading2 className="w-4 h-4" />
-                  <span>H2</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => applyFormatting('\n\n### ', '\n\n', 'Tiêu đề phụ nhỏ')}
-                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition flex items-center gap-1 text-xs font-bold"
-                  title="Tiêu đề phụ nhỏ (Heading H3)"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('formatBlock', 'h3')}
+                  className={`p-1.5 rounded-lg transition flex items-center cursor-pointer ${
+                    activeFormats.h3
+                      ? 'bg-[#1B4332] text-white shadow-xs'
+                      : 'hover:bg-white text-[#14211B]'
+                  }`}
+                  title="Tiêu đề phụ nhỏ (H3)"
+                  aria-label="Tiêu đề phụ nhỏ H3"
                 >
                   <Heading3 className="w-4 h-4" />
-                  <span>H3</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => applyFormatting('\n\n> "', '"\n\n', 'Lời phát biểu chỉ đạo của Lãnh đạo hoặc ý kiến cử tri...')}
-                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition"
-                  title="Khung trích dẫn nổi bật (Blockquote)"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('formatBlock', 'blockquote')}
+                  className={`p-1.5 rounded-lg transition cursor-pointer ${
+                    activeFormats.blockquote
+                      ? 'bg-[#1B4332] text-white shadow-xs'
+                      : 'hover:bg-white text-[#14211B]'
+                  }`}
+                  title="Khung trích dẫn nổi bật"
+                  aria-label="Khung trích dẫn nổi bật"
                 >
                   <Quote className="w-4 h-4" />
                 </button>
@@ -908,37 +1063,69 @@ export function NewsEditorModal({
 
                 <button
                   type="button"
-                  onClick={() => applyFormatting('\n- ', '\n- ', 'Ý thứ nhất')}
-                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('insertUnorderedList')}
+                  className={`p-1.5 rounded-lg transition cursor-pointer ${
+                    activeFormats.ul
+                      ? 'bg-[#1B4332] text-white shadow-xs'
+                      : 'hover:bg-white text-[#14211B]'
+                  }`}
                   title="Danh sách gạch đầu dòng"
+                  aria-label="Danh sách gạch đầu dòng"
                 >
                   <List className="w-4 h-4" />
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => applyFormatting('\n1. ', '\n2. ', 'Bước thứ nhất')}
-                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('insertOrderedList')}
+                  className={`p-1.5 rounded-lg transition cursor-pointer ${
+                    activeFormats.ol
+                      ? 'bg-[#1B4332] text-white shadow-xs'
+                      : 'hover:bg-white text-[#14211B]'
+                  }`}
                   title="Danh sách đánh số"
+                  aria-label="Danh sách đánh số"
                 >
                   <ListOrdered className="w-4 h-4" />
                 </button>
 
-                <span className="w-px h-4 bg-[#D5CBBA] mx-1" />
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => execFormatCommand('removeFormat')}
+                  className="p-1.5 rounded-lg hover:bg-white text-[#14211B] transition cursor-pointer"
+                  title="Xóa định dạng chữ đang chọn"
+                  aria-label="Xóa định dạng chữ"
+                >
+                  <RemoveFormatting className="w-4 h-4" />
+                </button>
+
+                <span className="w-px h-4 bg-[#D5CBBA] mx-1 hidden sm:inline-block" />
 
                 <div className="flex items-center gap-1 text-xs text-[#6B7C73] ml-auto">
-                  <span className="hidden sm:inline">Mẹo: Xuống 2 dòng để tạo đoạn văn mới</span>
+                  <span className="hidden sm:inline">Bôi đen chữ và bấm nút để định dạng trực tiếp</span>
                 </div>
               </div>
 
-              <textarea
-                ref={textareaRef}
-                rows={7}
-                required
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Nhập nội dung bài viết. Bạn có thể bôi đen văn bản và dùng thanh công cụ phía trên để in đậm, tạo tiêu đề mục hoặc trích dẫn..."
-                className="w-full px-3.5 py-2.5 rounded-b-xl border border-[#D5CBBA] bg-white text-xs sm:text-sm text-[#14211B] focus:outline-none focus:ring-2 focus:ring-[#1B4332] leading-relaxed font-sans"
+              <div
+                ref={editorRef}
+                contentEditable
+                suppressContentEditableWarning
+                role="textbox"
+                aria-multiline="true"
+                aria-label="Nội dung chi tiết bản tin"
+                data-placeholder="Nhập nội dung bài viết. Bôi đen văn bản và bấm các nút phía trên để in đậm, in nghiêng, gạch chân, tạo tiêu đề mục hoặc danh sách..."
+                onInput={(e) => {
+                  setContent(e.currentTarget.innerHTML);
+                  updateActiveFormats();
+                }}
+                onKeyUp={updateActiveFormats}
+                onMouseUp={updateActiveFormats}
+                onFocus={updateActiveFormats}
+                onPaste={handleEditorPaste}
+                className="editorial-prose editorial-editor w-full min-h-[200px] max-h-[420px] overflow-y-auto px-3.5 py-3 rounded-b-xl border border-[#D5CBBA] bg-white text-xs sm:text-sm text-[#14211B] focus:outline-none focus:ring-2 focus:ring-[#1B4332] leading-relaxed font-sans"
               />
             </div>
 
