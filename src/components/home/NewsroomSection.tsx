@@ -245,16 +245,9 @@ export function NewsroomSection({
         
         {/* TIÊU ĐỀ KHU VỰC BẢN TIN CHUẨN BÁO CHÍ */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0F3D2E]/10 text-[#0F3D2E] text-xs font-bold uppercase tracking-widest mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#C88A2B]" />
-            <span>TÒA SOẠN SỐ MẶT TRẬN &amp; ĐOÀN THỂ</span>
-          </div>
           <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#111827] tracking-tight uppercase">
             BẢN TIN HOẠT ĐỘNG XÃ EA SÚP
           </h2>
-          <p className="text-xs sm:text-sm text-[#4B5563] mt-1.5 max-w-2xl mx-auto">
-            Tin tức thời sự, phong trào thi đua và hoạt động đại đoàn kết toàn dân tộc tại 20 thôn buôn
-          </p>
         </div>
 
         {/* THÔNG BÁO THAO TÁC CÁN BỘ (NẾU CÓ) */}
