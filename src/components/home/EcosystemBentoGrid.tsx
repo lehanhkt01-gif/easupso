@@ -182,8 +182,8 @@ export function EcosystemBentoGrid() {
           </div>
         </div>
 
-        {/* LƯỚI 8 THẺ PHÂN HỆ SỐ CỐT LÕI - THU GỌN CHIỀU CAO 1/2, CÁC HÀNG CHỮ SÁT NHAU */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2.5 sm:gap-3">
+        {/* LƯỚI 8 THẺ PHÂN HỆ SỐ CỐT LÕI - 2 CỘT GỌN TRÊN MOBILE, 8 CỘT TRÊN MÀN HÌNH LỚN */}
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2 sm:gap-2.5 lg:gap-3">
           {ECOSYSTEM_APPS.map((app) => {
             const IconComponent = app.icon;
             const style = app.colorStyle;
@@ -194,38 +194,38 @@ export function EcosystemBentoGrid() {
                 href={app.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`group bg-white/95 backdrop-blur-xs rounded-xl py-2.5 px-3 border border-[#E8E2D5] border-t-[3px] ${style.borderTop} ${style.borderHover} ${style.hoverBg} ${style.hoverGlow} shadow-xs hover:-translate-y-1 hover:shadow-md active:scale-[0.98] transition-all duration-200 flex flex-col`}
+                className={`group bg-white/95 backdrop-blur-xs rounded-xl p-2 sm:py-2.5 sm:px-3 border border-[#E8E2D5] border-t-[3px] ${style.borderTop} ${style.borderHover} ${style.hoverBg} ${style.hoverGlow} shadow-xs hover:-translate-y-1 hover:shadow-md active:scale-[0.98] transition-all duration-200 flex flex-col`}
               >
                 {/* PHẦN TRÊN: ICON NẰM NGANG VỚI TÊN PHÂN HỆ */}
-                <div className="flex items-start gap-2">
+                <div className="flex items-center sm:items-start gap-1.5 sm:gap-2">
                   {/* Icon container nhỏ gọn */}
-                  <div className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center bg-gradient-to-br ${style.iconGradient} text-white shadow-xs group-hover:scale-105 transition-transform duration-200`}>
-                    <IconComponent className="w-4 h-4" />
+                  <div className={`w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg shrink-0 flex items-center justify-center bg-gradient-to-br ${style.iconGradient} text-white shadow-xs group-hover:scale-105 transition-transform duration-200`}>
+                    <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
 
                   {/* Dòng tên nằm ngang với icon */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1">
-                      <h3 className="text-xs sm:text-[13px] font-bold text-[#14211B] group-hover:text-[#1B4332] transition-colors leading-tight">
+                      <h3 className="text-[11px] sm:text-[13px] font-bold text-[#14211B] group-hover:text-[#1B4332] transition-colors leading-[1.15] sm:leading-tight line-clamp-2">
                         {app.title}
                       </h3>
-                      <div className="w-4.5 h-4.5 rounded-full bg-[#FAF7F2] border border-[#E8E2D5] shrink-0 flex items-center justify-center group-hover:bg-white group-hover:shadow-xs transition-colors">
-                        <ArrowUpRight className="w-3 h-3 text-[#6B7C73] group-hover:text-[#14211B] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                      <div className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 rounded-full bg-[#FAF7F2] border border-[#E8E2D5] shrink-0 flex items-center justify-center group-hover:bg-white group-hover:shadow-xs transition-colors">
+                        <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#6B7C73] group-hover:text-[#14211B] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Subdomain link badge căn lề trái thẳng hàng với icon phía trên để hiển thị trọn vẹn tên miền */}
-                <div className="mt-1.5">
-                  <span className={`inline-block text-[10px] sm:text-[9.5px] font-mono px-1.5 py-0.5 rounded truncate max-w-full font-semibold leading-none ${style.domainBadge}`}>
+                <div className="mt-1 sm:mt-1.5">
+                  <span className={`inline-block text-[9px] sm:text-[9.5px] font-mono px-1 sm:px-1.5 py-0.5 rounded truncate max-w-full font-semibold leading-none ${style.domainBadge}`}>
                     {app.domain}
                   </span>
                 </div>
 
                 {/* PHẦN DƯỚI: NỘI DUNG MÔ TẢ ĐƯỢC KÉO SÁT LÊN TRÊN */}
-                <div className="mt-2 pt-1.5 border-t border-[#E8E2D5]/70">
-                  <p className="text-[11px] sm:text-[11px] text-[#556960] group-hover:text-[#14211B] leading-snug transition-colors line-clamp-2">
+                <div className="mt-1 pt-1 sm:mt-2 sm:pt-1.5 border-t border-[#E8E2D5]/70">
+                  <p className="text-[10px] sm:text-[11px] text-[#556960] group-hover:text-[#14211B] leading-[1.25] sm:leading-snug transition-colors line-clamp-2">
                     {app.desc}
                   </p>
                 </div>
